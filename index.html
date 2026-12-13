@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bluetooth Party Speaker — Saare Phone, Ek Speaker</title>
+<meta name="description" content="Room code se doston ke phone jodo aur same gaana sab phone par ek saath sync me bajao. Bina install kiye, sirf link se.">
+<meta name="theme-color" content="#12081f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="bg-glow" aria-hidden="true"></div>
+
+<!-- ============ HOME ============ -->
+<main id="screen-home" class="screen">
+  <header class="hero">
+    <div class="logo" aria-hidden="true">
+      <svg viewBox="0 0 64 64" width="72" height="72"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff2e88"/><stop offset=".55" stop-color="#8b3dff"/><stop offset="1" stop-color="#00d4ff"/></linearGradient></defs><rect x="2" y="2" width="60" height="60" rx="16" fill="#1b0b33"/><path d="M14 26v12h8l12 10V16L22 26h-8z" fill="url(#lg)"/><path d="M40 24c3 2.4 3 13.6 0 16M45 19c5.4 4.6 5.4 21.4 0 26" stroke="url(#lg)" stroke-width="4" fill="none" stroke-linecap="round"/></svg>
+    </div>
+    <h1>Bluetooth <span>Party Speaker</span></h1>
+    <p class="tagline">Saare phone, ek bada speaker 🔊<br>Room banao, link bhejo, gaana sabke phone par <b>ek saath</b> bajega.</p>
+    <p class="honest-note">ℹ️ Naam me Bluetooth hai, lekin asal me phone <b>internet (Wi-Fi / mobile data)</b> aur room code se judte hain — <b>Bluetooth ON karne ki zaroorat nahi hai.</b></p>
+  </header>
+
+  <section class="card">
+    <label class="field-label" for="device-name">Tumhare phone ka naam</label>
+    <input id="device-name" class="input" type="text" maxlength="30" placeholder="Jaise: Salman ka phone" autocomplete="off">
+
+    <button id="btn-create" class="btn btn-primary btn-big">🎉 Naya Room Banao (Host)</button>
+    <p class="hint">Tum host banoge — gaana tum chalaoge, sabke phone par bajega.</p>
+
+    <div class="divider"><span>ya dost ke room me judo</span></div>
+
+    <label class="field-label" for="join-code">6-digit Room Code</label>
+    <div class="join-row">
+      <input id="join-code" class="input input-code" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="123456" autocomplete="off">
+      <button id="btn-join" class="btn btn-secondary">Join Karo</button>
+    </div>
+    <p class="hint">Dost ne link bheja hai to link kholte hi code apne aap bhar jayega.</p>
+    <p id="home-error" class="error" hidden></p>
+  </section>
+
+  <section class="how">
+    <div class="how-step"><span>1</span><p>Room banao, code/link doston ko bhejo</p></div>
+    <div class="how-step"><span>2</span><p>Dost link kholein — install kuch nahi karna</p></div>
+    <div class="how-step"><span>3</span><p>Host gaana chalaye, sab phone ek saath bajein</p></div>
+  </section>
+  <p class="foot-note">Room code jiske paas hai, wahi room me join kar sakta hai. Code sirf apne doston ko do.</p>
+</main>
+
+<!-- ============ ROOM ============ -->
+<main id="screen-room" class="screen" hidden>
+  <header class="room-head">
+    <div>
+      <div class="room-code-label">ROOM CODE</div>
+      <div id="room-code" class="room-code">------</div>
+    </div>
+    <div class="room-head-right">
+      <div id="conn-status" class="status-pill status-wait">⏳ Connect ho raha hai…</div>
+      <div id="sync-status" class="sync-line"></div>
+    </div>
+  </header>
+
+  <section class="card share-card">
+    <div class="share-top">
+      <div class="share-text">
+        <b>Doston ko bulao</b>
+        <p>Link ya QR bhejo — dost bina app install kiye jud jayega.</p>
+        <div class="share-btns">
+          <button id="btn-copy" class="btn btn-small">🔗 Link Copy</button>
+          <button id="btn-whatsapp" class="btn btn-small btn-wa">WhatsApp par Bhejo</button>
+        </div>
+      </div>
+      <div id="qr-box" class="qr-box" title="QR scan karke join karo"></div>
+    </div>
+  </section>
+
+  <section class="card player-card">
+    <div class="viz" id="viz" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div id="track-title" class="track-title">Abhi koi gaana nahi chuna</div>
+    <div id="track-sub" class="track-sub">Host gaana chune to yahan dikhega</div>
+    <div id="yt-wrap" class="yt-wrap" hidden><div id="yt-player"></div></div>
+    <div id="transfer-box" class="transfer-box" hidden>
+      <div id="transfer-label">File aa rahi hai…</div>
+      <div class="progress"><div id="transfer-bar"></div></div>
+      <button id="btn-transfer-retry" class="btn btn-small" hidden>🔄 Phir se Try Karo</button>
+    </div>
+
+    <div id="guest-speaker" hidden>
+      <button id="btn-speaker-on" class="btn btn-primary btn-big">🔊 Speaker ON Karo</button>
+      <p class="hint center">Ek baar dabao, phir host ka gaana tumhare phone par bajega.</p>
+    </div>
+
+    <div id="host-controls" hidden>
+      <div class="seek-row">
+        <span id="time-cur">0:00</span>
+        <input id="seek" type="range" min="0" max="100" value="0" step="0.1">
+        <span id="time-dur">0:00</span>
+      </div>
+      <div class="play-row">
+        <button id="btn-stop" class="btn btn-round" title="Band karo">⏹</button>
+        <button id="btn-play" class="btn btn-play">▶</button>
+        <button id="btn-restart" class="btn btn-round" title="Shuru se">⏮</button>
+      </div>
+    </div>
+    <p id="player-msg" class="player-msg"></p>
+  </section>
+
+  <section id="host-sources" class="card" hidden>
+    <h2>🎵 Gaana Chuno (Host)</h2>
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-tab="demo">Demo Beat</button>
+      <button class="tab" data-tab="youtube">YouTube</button>
+      <button class="tab" data-tab="link">Audio Link</button>
+      <button class="tab" data-tab="file">Meri File</button>
+    </div>
+
+    <div class="tab-panel" data-panel="demo">
+      <p class="hint">Bina kisi file ke test karo — 2 phone jodo aur Demo Beat chalao, dono ek saath bajenge.</p>
+      <button id="btn-demo" class="btn btn-secondary btn-block">🥁 Demo Beat Lagao</button>
+    </div>
+
+    <div class="tab-panel" data-panel="youtube" hidden>
+      <label class="field-label" for="yt-url">YouTube video ka link paste karo</label>
+      <input id="yt-url" class="input" type="url" placeholder="https://youtu.be/…" autocomplete="off">
+      <button id="btn-yt" class="btn btn-secondary btn-block">▶ YouTube Gaana Lagao</button>
+      <p class="hint">Kuch video bahar bajne se roke hote hain (embed band) — aisa ho to dusra video try karna.</p>
+    </div>
+
+    <div class="tab-panel" data-panel="link" hidden>
+      <label class="field-label" for="audio-url">Direct audio link (MP3 waghera)</label>
+      <input id="audio-url" class="input" type="url" placeholder="https://…/gaana.mp3" autocomplete="off">
+      <button id="btn-audio-url" class="btn btn-secondary btn-block">▶ Audio Link Lagao</button>
+    </div>
+
+    <div class="tab-panel" data-panel="file" hidden>
+      <label class="field-label" for="audio-file">Apne phone se audio file chuno (max 25 MB)</label>
+      <input id="audio-file" class="input" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg">
+      <p class="hint">File seedha doston ke phone par bheji jayegi (phone-se-phone). Badi file me time lagega — pehle sab dost jud jayein, phir file lagana best hai.</p>
+    </div>
+    <p id="source-error" class="error" hidden></p>
+  </section>
+
+  <section class="card">
+    <h2>📱 Jude Hue Phone (<span id="device-count">1</span>)</h2>
+    <ul id="device-list" class="device-list"></ul>
+  </section>
+
+  <section class="card">
+    <h2>🔊 Is Phone ki Awaaz</h2>
+    <div class="vol-row">
+      <button id="btn-mute" class="btn btn-round" title="Mute">🔊</button>
+      <input id="volume" type="range" min="0" max="100" value="90">
+      <span id="vol-val">90%</span>
+    </div>
+    <div class="field-label" style="margin-top:14px">Speaker ki jagah (stereo)</div>
+    <div class="segmented" id="channel-seg">
+      <button data-ch="-1">⬅ Left</button>
+      <button data-ch="0" class="active">Center</button>
+      <button data-ch="1">Right ➡</button>
+    </div>
+    <p class="hint">Phone ko kamre me alag-alag jagah rakho aur Left/Right chuno — surround jaisa maza. (YouTube par ye kaam nahi karta.)</p>
+  </section>
+
+  <button id="btn-leave" class="btn btn-danger btn-block">Room Chhodo</button>
+  <p class="foot-note">Screen on rahegi jab tak room me ho. Gaana band karne ke liye host ⏹ dabaye ya room chhodo.</p>
+</main>
+
+<audio id="audio-el" preload="auto" playsinline></audio>
+<div id="toast" class="toast" hidden></div>
+
+<script src="lib/mqtt.min.js"></script>
+<script src="lib/qrcode.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
